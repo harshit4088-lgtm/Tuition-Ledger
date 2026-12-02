@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tuition Ledger</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E4E9F0;--hi:#FFFFFF;--lo:#B7C1D0;--ink:#2B3547;--mut:#5C687D;--paid:#1B7A4B;--due:#B3261E;--adv:#1D5FA8;--new:#8A5A00;--left:#5C687D;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#232A38;--hi:#2E374A;--lo:#171C26;--ink:#E6EBF5;--mut:#A3AFC6;--paid:#6FD3A0;--due:#FF9A92;--adv:#8DB9F0;--new:#F0C46A;--left:#A3AFC6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#232A38;--hi:#2E374A;--lo:#171C26;--ink:#E6EBF5;--mut:#A3AFC6;--paid:#6FD3A0;--due:#FF9A92;--adv:#8DB9F0;--new:#F0C46A;--left:#A3AFC6;color-scheme:dark}
+:root{--raise:6px 6px 14px var(--lo),-6px -6px 14px var(--hi);--raise-s:3px 3px 7px var(--lo),-3px -3px 7px var(--hi);--press:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Nunito,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+main{max-width:760px;margin:0 auto;padding:14px 16px 80px}
+h1{font-size:28px;font-weight:800;margin:6px 0 2px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:15px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 4px 14px;display:flex;gap:12px;align-items:center}
+.month{flex:1;display:flex;align-items:center;justify-content:space-between;border-radius:16px;box-shadow:var(--press);padding:3px}
+.month b{font-size:20px;font-weight:800}
+button{font:inherit;cursor:pointer;color:inherit}
+.ic{border:0;background:var(--bg);box-shadow:var(--raise-s);font-size:24px;width:44px;height:44px;border-radius:12px}
+.btn{background:var(--bg);color:var(--ink);border:0;border-radius:14px;padding:10px 16px;font-weight:800;min-height:44px;box-shadow:var(--raise-s)}
+.btn.main{color:var(--adv)}
+.btn:active,.ic:active{box-shadow:var(--press)}
+.btn.sm{padding:6px 14px;min-height:40px;font-size:15px}
+.btn.danger{color:var(--due)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--adv);outline-offset:3px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:2px 4px 16px}
+.sum div{padding:10px 10px;border-radius:16px;box-shadow:var(--raise)}
+.sum small{display:block;color:var(--mut);font-size:13px;line-height:1.2}
+.sum b{font-size:19px;font-weight:800}
+.sum .a{color:var(--paid)}.sum .b{color:var(--due)}.sum .c{color:var(--adv)}
+.chips{display:flex;gap:12px;overflow-x:auto;padding:4px 6px 16px}
+.chip{flex:none;border:0;background:var(--bg);border-radius:20px;padding:6px 16px;min-height:40px;box-shadow:var(--raise-s);font-weight:600}
+.chip[aria-pressed="true"]{box-shadow:var(--press);color:var(--adv);font-weight:800}
+ul{list-style:none;margin:0;padding:4px;display:grid;gap:16px}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:12px 16px;border-radius:18px;box-shadow:var(--raise)}
+.row.k-left{opacity:.7;box-shadow:var(--press)}
+.who{background:none;border:0;text-align:left;padding:0;min-height:44px}
+.who b{display:block;font-size:19px;font-weight:800}
+.who small{color:var(--mut);font-size:14px}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.pill{display:inline-block;font-size:14px;font-weight:800;border-radius:10px;padding:1px 12px;box-shadow:var(--press);color:var(--left);white-space:nowrap}
+.k-paid .pill{color:var(--paid)}.k-due .pill,.k-part .pill{color:var(--due)}.k-adv .pill{color:var(--adv)}
+.pill.new{color:var(--new);margin-left:8px}
+.note{grid-column:1/-1;font-size:15px;color:var(--mut)}
+.k-due .note,.k-part .note{color:var(--due)}
+.empty{padding:28px 16px;text-align:center;color:var(--mut);border-radius:18px;box-shadow:var(--press)}
+.foot{display:flex;gap:12px;margin:22px 4px 0;flex-wrap:wrap}
+dialog{border:0;border-radius:22px;background:var(--bg);color:var(--ink);width:min(460px,94vw);padding:20px;max-height:88vh;box-shadow:var(--raise)}
+dialog::backdrop{background:rgba(20,26,40,.5)}
+dialog h2{margin:0 0 10px;font-size:23px}
+label{display:block;font-size:15px;color:var(--mut);margin:12px 0 5px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:0;border-radius:12px;padding:10px 14px;min-height:46px;box-shadow:var(--press)}
+textarea{min-height:140px;font-size:13px}
+.acts{display:flex;gap:12px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;margin:6px 4px 12px;border-radius:14px;box-shadow:var(--raise-s)}
+.hlist{max-height:44vh;overflow-y:auto;margin-top:10px;padding:2px 2px}
+.tot{font-size:18px;font-weight:800}
+@media (max-width:560px){.sum{grid-template-columns:1fr 1fr}.bar{flex-wrap:wrap}.month{flex-basis:100%}}
+@media (prefers-reduced-motion:no-preference){.btn,.chip,.ic{transition:box-shadow .12s}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tuition Ledger</h1>
+  <p class="sub">Who paid which month, who still owes, and who paid in advance.</p>
+  <div class="bar">
+    <div class="month"><button class="ic" id="prev" aria-label="Previous month">‹</button><b id="mlabel"></b><button class="ic" id="next" aria-label="Next month">›</button></div>
+    <button class="btn main" id="add">+ New student</button>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div class="chips" id="chips" role="group" aria-label="Filter students"></div>
+  <ul id="list"></ul>
+  <div class="foot">
+    <button class="btn sm" id="today">Go to this month</button>
+    <button class="btn sm" id="bk">Backup / Restore</button>
+  </div>
+</main>
+
+<dialog id="dPay"><h2 id="pTitle"></h2>
+  <label for="pamt">Amount received (₹)</label><input id="pamt" type="number" inputmode="numeric" min="1">
+  <label for="pdate">Date received</label><input id="pdate" type="date">
+  <div class="acts"><button class="btn" data-close>Cancel</button><button class="btn main" id="pSave">Save payment</button></div>
+</dialog>
+
+<dialog id="dStu"><h2 id="sTitle"></h2>
+  <label for="sname">Student name</label><input id="sname" autocomplete="off">
+  <label for="sfee">Monthly fee (₹)</label><input id="sfee" type="number" inputmode="numeric" min="1">
+  <label for="sjoin">Joining month</label><input id="sjoin" type="month">
+  <label for="sleft">Last month of tuition (only if they have left)</label><input id="sleft" type="month">
+  <div class="acts"><button class="btn" data-close>Cancel</button><button class="btn main" id="sSave">Save student</button></div>
+</dialog>
+
+<dialog id="dHist"><h2 id="hTitle"></h2><div class="tot" id="hTot"></div><div class="hlist" id="hList"></div>
+  <div class="acts"><button class="btn sm" id="hEdit">Edit</button><button class="btn sm" id="hLeft"></button><button class="btn sm danger" id="hDel">Delete student</button><button class="btn sm main" data-close>Close</button></div>
+</dialog>
+
+<dialog id="dBk"><h2>Backup / Restore</h2>
+  <p class="sub">Data is saved only in this browser on this device. To move it to another phone, copy the text below, keep it somewhere safe, then paste it there and tap Restore.</p>
+  <textarea id="bkText" aria-label="Backup text"></textarea>
+  <div class="acts"><button class="btn" data-close>Close</button><button class="btn" id="bkCopy">Copy</button><button class="btn main" id="bkRestore">Restore</button></div>
+  <p class="sub" id="bkMsg" role="status"></p>
+</dialog>
+
+<script>
+const KEY='tuition-hisaab-v1';
+let S={students:[],pays:[]};
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.students)&&Array.isArray(o.pays))S=o}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const pad=n=>String(n).padStart(2,'0');
+const CUR=(d=>d.getFullYear()+'-'+pad(d.getMonth()+1))(new Date());
+const addM=(m,n)=>{let[y,x]=m.split('-').map(Number);x+=n-1;y+=Math.floor(x/12);x=((x%12)+12)%12;return y+'-'+pad(x+1)};
+const lbl=m=>{const[y,x]=m.split('-');return MN[x-1]+' '+y};
+const rs=n=>'₹'+Number(n).toLocaleString('en-IN');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+let M=CUR,F='all',curId=null,editId=null,payFor=null,delArm=false;
+const get=id=>S.students.find(s=>s.id===id);
+const paidIn=(id,m)=>S.pays.filter(p=>p.sid===id&&p.m===m).reduce((a,p)=>a+p.amt,0);
+const TXT={paid:'Paid',due:'Due',part:'Part paid',adv:'Advance',up:'Not due yet',left:'Left'};
+
+function st(s,m){
+  if(m<s.join)return{k:'pre',paid:0,rem:0};
+  if(s.left&&m>s.left)return{k:'left',paid:0,rem:0};
+  const paid=paidIn(s.id,m),rem=Math.max(0,s.fee-paid);
+  let k;
+  if(paid>=s.fee)k=m>CUR?'adv':'paid';
+  else if(paid>0)k=m>CUR?'adv':'part';
+  else k=m>CUR?'up':'due';
+  return{k,paid,rem};
+}
+function totalDue(s){
+  let t=0,end=s.left&&s.left<CUR?s.left:CUR;
+  for(let m=s.join;m<=end;m=addM(m,1))t+=st(s,m).rem;
+  return t;
+}
+function render(){
+  $('mlabel').textContent=lbl(M);
+  const rows=S.students.map(s=>({s,x:st(s,M)})).filter(r=>r.x.k!=='pre');
+  const act=rows.filter(r=>r.x.k!=='left');
+  const got=act.reduce((a,r)=>a+r.x.paid,0);
+  const pend=act.filter(r=>r.x.k==='due'||r.x.k==='part').reduce((a,r)=>a+r.x.rem,0);
+  const adv=S.pays.filter(p=>p.m>CUR).reduce((a,p)=>a+p.amt,0);
+  const nNew=rows.filter(r=>r.s.join===M).length, nLeft=S.students.filter(s=>s.left===M).length;
+  $('sum').innerHTML=`<div><small>Collected in ${esc(MN[+M.slice(5)-1])}</small><b class="a">${rs(got)}</b></div><div><small>Pending</small><b class="b">${rs(pend)}</b></div><div><small>Advance (future months)</small><b class="c">${rs(adv)}</b></div><div><small>Students</small><b>${act.length}</b><small>${nNew} new, ${nLeft} left</small></div>`;
+  const cnt={all:rows.length,due:rows.filter(r=>r.x.k==='due'||r.x.k==='part').length,paid:rows.filter(r=>r.x.k==='paid').length,adv:rows.filter(r=>r.x.k==='adv').length,new:nNew,left:S.students.filter(s=>s.left&&s.left<=M).length};
+  const names={all:'All',due:'Due',paid:'Paid',adv:'Advance',new:'New',left:'Left'};
+  $('chips').innerHTML=Object.keys(names).map(k=>`<button class="chip" data-f="${k}" aria-pressed="${F===k}">${names[k]} ${cnt[k]}</button>`).join('');
+  let list=rows.filter(r=>F==='all'||(F==='due'&&(r.x.k==='due'||r.x.k==='part'))||(F==='paid'&&r.x.k==='paid')||(F==='adv'&&r.x.k==='adv')||(F==='new'&&r.s.join===M));
+  if(F==='left')list=S.students.filter(s=>s.left&&s.left<=M).map(s=>({s,x:st(s,M)}));
+  list.sort((a,b)=>(a.x.k==='left')-(b.x.k==='left')||a.s.name.localeCompare(b.s.name));
+  if(!list.length){
+    $('list').innerHTML=`<li class="empty">${S.students.length?'No students match this filter.':'No students yet. Tap “New student” to add the first one.'}</li>`;return;
+  }
+  $('list').innerHTML=list.map(({s,x})=>{
+    let note='';
+    if(x.k==='paid')note='Received '+rs(x.paid);
+    else if(x.k==='part')note='Received '+rs(x.paid)+', pending '+rs(x.rem);
+    else if(x.k==='due')note='Pending '+rs(x.rem);
+    else if(x.k==='adv')note='Advance received '+rs(x.paid)+(x.rem?', pending '+rs(x.rem):'');
+    else if(x.k==='left')note='Left tuition (taught until '+lbl(s.left)+')';
+    const can=(x.k==='due'||x.k==='part'||x.k==='up'||(x.k==='adv'&&x.rem>0));
+    return `<li class="row k-${x.k}"><button class="who" data-hist="${s.id}"><b>${esc(s.name)}</b><small>Fee ${rs(s.fee)}, joined ${lbl(s.join)}</small></button><div class="side"><span><span class="pill">${TXT[x.k]}</span>${s.join===M?'<span class="pill new">New</span>':''}</span>${can?`<button class="btn sm" data-pay="${s.id}" data-m="${M}">Add payment</button>`:''}</div>${note?`<div class="note">${note}</div>`:''}</li>`;
+  }).join('');
+}
+function openPay(id,m){
+  const s=get(id),x=st(s,m);payFor={id,m};
+  $('pTitle').textContent=s.name+', '+lbl(m);
+  $('pamt').value=x.rem||s.fee;$('pdate').value=today();
+  $('dPay').showModal();
+}
+function openStu(id){
+  editId=id;const s=id?get(id):null;
+  $('sTitle').textContent=s?'Edit student':'New student';
+  $('sname').value=s?s.name:'';$('sfee').value=s?s.fee:'';
+  $('sjoin').value=s?s.join:CUR;$('sleft').value=s&&s.left?s.left:'';
+  $('dStu').showModal();
+}
+function openHist(id){
+  curId=id;delArm=false;$('hDel').textContent='Delete student';
+  const s=get(id);if(!s)return;
+  const last=S.pays.filter(p=>p.sid===id).map(p=>p.m).sort().pop()||CUR;
+  const base=s.left||CUR,end=last>base?last:base;
+  let h='';
+  for(let m=end;m>=s.join;m=addM(m,-1)){
+    const x=st(s,m);
+    h+=`<div class="hrow"><div><b>${lbl(m)}</b><br><small>${TXT[x.k]}${x.paid?', received '+rs(x.paid):''}${x.rem&&x.k!=='up'?', pending '+rs(x.rem):''}</small></div><div>${x.rem?`<button class="btn sm" data-pay="${id}" data-m="${m}">Add payment</button> `:''}${x.paid?`<button class="btn sm" data-undo="${id}" data-m="${m}">Remove</button>`:''}</div></div>`;
+  }
+  $('hTitle').textContent=s.name;
+  const d=totalDue(s);
+  $('hTot').textContent=d?'Total pending: '+rs(d):'Nothing pending';
+  $('hTot').style.color=d?'var(--due)':'var(--paid)';
+  $('hList').innerHTML=h;
+  $('hLeft').textContent=s.left?'Rejoin':'Mark as left';
+  if(!$('dHist').open)$('dHist').showModal();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.f){F=t.dataset.f;render()}
+  else if(t.dataset.pay){openPay(t.dataset.pay,t.dataset.m)}
+  else if(t.dataset.hist){openHist(t.dataset.hist)}
+  else if(t.dataset.undo){
+    S.pays=S.pays.filter(p=>!(p.sid===t.dataset.undo&&p.m===t.dataset.m));save();openHist(t.dataset.undo);render();
+  }
+  else if(t.hasAttribute('data-close')){t.closest('dialog').close()}
+});
+$('prev').onclick=()=>{M=addM(M,-1);render()};
+$('next').onclick=()=>{M=addM(M,1);render()};
+$('today').onclick=()=>{M=CUR;render()};
+$('add').onclick=()=>openStu(null);
+$('pSave').onclick=()=>{
+  const a=Math.round(+$('pamt').value);if(!(a>0)){$('pamt').focus();return}
+  S.pays.push({id:uid(),sid:payFor.id,m:payFor.m,amt:a,d:$('pdate').value||today()});
+  save();$('dPay').close();render();if($('dHist').open)openHist(payFor.id);
+};
+$('sSave').onclick=()=>{
+  const n=$('sname').value.trim(),f=Math.round(+$('sfee').value),j=$('sjoin').value,l=$('sleft').value||null;
+  if(!n){$('sname').focus();return}if(!(f>0)){$('sfee').focus();return}if(!j){$('sjoin').focus();return}
+  if(editId){const s=get(editId);Object.assign(s,{name:n,fee:f,join:j,left:l})}
+  else S.students.push({id:uid(),name:n,fee:f,join:j,left:l});
+  save();$('dStu').close();render();if(editId&&$('dHist').open)openHist(editId);
+};
+$('hEdit').onclick=()=>openStu(curId);
+$('hLeft').onclick=()=>{
+  const s=get(curId);
+  if(s.left){s.left=null;save();openHist(curId);render()}
+  else{openStu(curId);$('sleft').value=CUR}
+};
+$('hDel').onclick=()=>{
+  if(!delArm){delArm=true;$('hDel').textContent='Sure? Tap again to delete';return}
+  S.students=S.students.filter(s=>s.id!==curId);S.pays=S.pays.filter(p=>p.sid!==curId);
+  save();$('dHist').close();render();
+};
+$('bk').onclick=()=>{$('bkText').value=JSON.stringify(S);$('bkMsg').textContent='';$('dBk').showModal()};
+$('bkCopy').onclick=async()=>{
+  $('bkText').select();
+  try{await navigator.clipboard.writeText($('bkText').value);$('bkMsg').textContent='Copied.'}
+  catch(e){$('bkMsg').textContent='The text is selected. Copy it manually.'}
+};
+$('bkRestore').onclick=()=>{
+  try{
+    const o=JSON.parse($('bkText').value);
+    if(!o||!Array.isArray(o.students)||!Array.isArray(o.pays))throw 0;
+    S=o;save();render();$('bkMsg').textContent='Restored.';
+  }catch(e){$('bkMsg').textContent='That does not look like a valid backup. Paste the full text.'}
+};
+render();
+</script>
+</body>
+</html>
